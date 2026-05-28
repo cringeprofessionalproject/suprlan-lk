@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Для партнёров — Suprlan LK</title>
+    <meta name="description"
+        content="Промо-материалы для дистрибьюторов Suprlan LK: фото, видео, презентации и маркетинговые материалы для продаж.">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <!-- Open Graph -->
+    <meta property="og:title" content="Для партнёров — Suprlan LK">
+    <meta property="og:description"
+        content="Скачайте промо-материалы для продаж: фото продукции, видеоролики, презентации и сертификаты.">
+    <meta property="og:image" content="https://mountingbox.ru/landing/hero-bg.png">
+    <meta property="og:url" content="https://mountingbox.ru/landing/partners.html">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .partners-page {
+            min-height: 100vh;
+            padding: 120px 40px 80px;
+            background: var(--bg-primary);
+        }
+
+        .partners-header {
+            text-align: center;
+            margin-bottom: 64px;
+        }
+
+        .partners-header h1 {
+            font-size: clamp(36px, 6vw, 56px);
+            font-weight: 900;
+            letter-spacing: -2px;
+            margin-bottom: 12px;
+        }
+
+        .partners-header p {
+            font-size: 18px;
+            color: var(--text-secondary);
+            font-weight: 300;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Download Section */
+        .download-section {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .download-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--card-radius);
+            padding: 48px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .download-card:hover {
+            border-color: var(--border-hover);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .download-icon {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 24px;
+            background: rgba(230, 57, 70, 0.1);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .download-icon svg {
+            width: 36px;
+            height: 36px;
+            color: var(--accent);
+        }
+
+        .download-card h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .download-card p {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 32px;
+            max-width: 480px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 36px;
+            background: var(--accent);
+            color: #fff;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+
+        .download-btn:hover {
+            background: #c9303e;
+            transform: translateY(-3px);
+            box-shadow: 0 12px 36px rgba(230, 57, 70, 0.4);
+        }
+
+        .download-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Contents list */
+        .contents-list {
+            margin-top: 48px;
+            text-align: left;
+        }
+
+        .contents-list h3 {
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .contents-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .content-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .content-item-icon {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(230, 57, 70, 0.1);
+            border-radius: 10px;
+            color: var(--accent);
+        }
+
+        .content-item span {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Bottom note */
+        .partners-note {
+            text-align: center;
+            margin-top: 48px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .partners-note p {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .partners-note a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .partners-note a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .partners-page {
+                padding: 100px 16px 60px;
+            }
+
+            .download-card {
+                padding: 32px 24px;
+            }
+
+            .contents-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Top Navigation -->
+    <nav
+        style="position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(10,10,15,0.9);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.06);padding:0 2rem;height:56px;display:flex;align-items:center;gap:2rem;">
+        <a href="index.html" style="font-weight:800;font-size:1.1rem;color:#fff;text-decoration:none;">Suprlan <span
+                class="accent">LK</span></a>
+        <div style="display:flex;gap:0.25rem;">
+            <a href="index.html"
+                style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Главная</a>
+            <a href="buy.html"
+                style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Где
+                купить</a>
+            <a href="partners.html"
+                style="color:#fff;text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;background:rgba(255,255,255,0.06);">Для
+                партнёров</a>
+            <a href="instruction.html"
+                style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Инструкция</a>
+            <a href="examples.html"
+                style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Примеры</a>
+            <a href="game.html"
+                style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Игра</a>
+        </div>
+    </nav>
+
+    <!-- Partners Page Content -->
+    <main class="partners-page">
+        <div class="partners-header">
+            <h1>Для <span class="accent">партнёров</span></h1>
+            <p>Промо-материалы для дистрибьюторов и торговых партнёров Suprlan LK</p>
+        </div>
+
+        <div class="download-section">
+            <div class="download-card">
+                <div class="download-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                </div>
+                <h2>Промо-материалы</h2>
+                <p>Фото продукции, видеоролики, презентации и вспомогательные материалы для продвижения и продаж
+                    монтажной системы Suprlan LK</p>
+
+                <a href="https://disk.yandex.ru/d/wVqUKXBf33IWug" target="_blank" rel="noopener" class="download-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Скачать материалы
+                </a>
+
+                <div class="contents-list">
+                    <h3>Что внутри</h3>
+                    <div class="contents-grid">
+                        <div class="content-item">
+                            <div class="content-item-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
+                                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                                </svg>
+                            </div>
+                            <span>Фото продукции</span>
+                        </div>
+                        <div class="content-item">
+                            <div class="content-item-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
+                                    <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.934a.5.5 0 0 0-.777-.416L16 11"/>
+                                    <rect x="2" y="6" width="14" height="12" rx="2"/>
+                                </svg>
+                            </div>
+                            <span>Видеоролики</span>
+                        </div>
+                        <div class="content-item">
+                            <div class="content-item-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
+                                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <line x1="16" y1="13" x2="8" y2="13"/>
+                                    <line x1="16" y1="17" x2="8" y2="17"/>
+                                    <line x1="10" y1="9" x2="8" y2="9"/>
+                                </svg>
+                            </div>
+                            <span>Презентации</span>
+                        </div>
+                        <div class="content-item">
+                            <div class="content-item-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                    <path d="m9 12 2 2 4-4"/>
+                                </svg>
+                            </div>
+                            <span>Сертификаты</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="partners-note">
+            <p>Нужны дополнительные материалы или индивидуальная поддержка? Напишите —
+                <a href="mailto:am@supr.ru">am@supr.ru</a> или
+                <a href="https://t.me/A1lexander_m" target="_blank">Telegram</a>
+            </p>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>© 2026 Suprlan LK. Все права защищены.</p>
+    </footer>
+
+</body>
+
+</html>
