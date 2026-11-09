@@ -711,18 +711,19 @@ body > nav > div > a {
    ============================================ */
 
 .loading-overlay {
-    position: fixed;
+    position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: var(--bg-primary);
+    background: transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    z-index: 9999;
-    transition: opacity 0.6s ease;
+    z-index: 5;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
 }
 
 .loading-overlay.hidden {

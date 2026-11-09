@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { MODELS_GZ_B64 } from './models-data.js';
 
 /* ============================================
    Suprlan LK — 3D Scroll Animation v6
@@ -31,6 +30,19 @@ const COLORS = {
 let currentColor = 'white';
 
 let camStartPos, camSidePos, camTarget;
+
+function hideLoader() {
+    const loaderEl = document.getElementById('loader');
+    if (loaderEl) {
+        loaderEl.style.opacity = '0';
+        setTimeout(() => loaderEl.remove(), 400);
+    }
+}
+
+// Safety timeout & error handler so loader never stays stuck
+setTimeout(hideLoader, 2500);
+window.addEventListener('error', hideLoader);
+window.addEventListener('unhandledrejection', hideLoader);
 
 // ---- Scene ----
 const container = document.getElementById('three-container');
@@ -121,19 +133,46 @@ controls.enableZoom = false;
 controls.enablePan = false;
 controls.enableRotate = false;
 
-// ---- Load STL ----
-const stlLoader = new STLLoader();
+// ---- Load pre-merged compressed 3D models ----
 let loadedCount = 0;
 
-function smoothGeo(geo) {
+async function decodePackedGeo(b64) {
+    const binStr = atob(b64);
+    const gzBytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) gzBytes[i] = binStr.charCodeAt(i);
+    const ds = new DecompressionStream('gzip');
+    const writer = ds.writable.getWriter();
+    writer.write(gzBytes);
+    writer.close();
+    const buf = await new Response(ds.readable).arrayBuffer();
+    const view = new DataView(buf);
+    const vCount = view.getUint32(0, true);
+    const iCount = view.getUint32(4, true);
+    const dPos = new Int16Array(buf, 8, vCount * 3);
+    const dIdx = new Int16Array(buf, 8 + vCount * 6, iCount);
+
+    const positions = new Float32Array(vCount * 3);
+    for (let ch = 0; ch < 3; ch++) {
+        let acc = 0;
+        const off = ch * vCount;
+        for (let v = 0; v < vCount; v++) {
+            acc = ((acc + dPos[off + v]) << 16) >> 16;
+            positions[v * 3 + ch] = acc / 500;
+        }
+    }
+    const indices = new Uint16Array(iCount);
+    let accI = 0;
+    for (let i = 0; i < iCount; i++) {
+        accI = (accI + dIdx[i]) & 0xffff;
+        indices[i] = accI;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setIndex(new THREE.BufferAttribute(indices, 1));
+    geo.computeVertexNormals();
     geo.computeBoundingBox();
-    const c = new THREE.Vector3();
-    geo.boundingBox.getCenter(c);
-    geo.translate(-c.x, -c.y, -c.z);
-    const merged = mergeVertices(geo, 0.1);
-    merged.computeVertexNormals();
-    merged.computeBoundingBox();
-    return merged;
+    return geo;
 }
 
 function onBothLoaded() {
@@ -179,36 +218,33 @@ function onBothLoaded() {
     controls.target.copy(camTarget);
     controls.update();
 
-    // Hide loader
-    const loaderEl = document.getElementById('loader');
-    if (loaderEl) {
-        loaderEl.style.opacity = '0';
-        setTimeout(() => loaderEl.remove(), 600);
-    }
-
+    hideLoader();
     setupScrollAnimation();
     setupColorSwitcher();
 }
 
-stlLoader.load('./lid.stl', (geo) => {
-    lidMesh = new THREE.Mesh(smoothGeo(geo), lidMat);
-    lidMesh.castShadow = true;
-    lidMesh.receiveShadow = true;
-    modelGroup.add(lidMesh);
-    onBothLoaded();
-}, undefined, (err) => {
-    console.error('Lid error:', err);
-});
+(async function initModels() {
+    try {
+        const [lidGeo, baseGeo] = await Promise.all([
+            decodePackedGeo(MODELS_GZ_B64.lid),
+            decodePackedGeo(MODELS_GZ_B64.base),
+        ]);
+        lidMesh = new THREE.Mesh(lidGeo, lidMat);
+        lidMesh.castShadow = true;
+        lidMesh.receiveShadow = true;
+        modelGroup.add(lidMesh);
+        onBothLoaded();
 
-stlLoader.load('./base.stl', (geo) => {
-    baseMesh = new THREE.Mesh(smoothGeo(geo), baseMat);
-    baseMesh.castShadow = true;
-    baseMesh.receiveShadow = true;
-    modelGroup.add(baseMesh);
-    onBothLoaded();
-}, undefined, (err) => {
-    console.error('Base error:', err);
-});
+        baseMesh = new THREE.Mesh(baseGeo, baseMat);
+        baseMesh.castShadow = true;
+        baseMesh.receiveShadow = true;
+        modelGroup.add(baseMesh);
+        onBothLoaded();
+    } catch (err) {
+        console.error('Model load error:', err);
+        hideLoader();
+    }
+})();
 
 // ---- Scroll Animation ----
 function setupScrollAnimation() {
