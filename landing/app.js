@@ -1,13 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { MODELS_GZ_B64 } from './models-data.js';
 
 /* ============================================
-   Suprlan LK — 3D Scroll Animation v6
-   Production: hardcoded settings, 5 info cards
+   Suprlan LK — 3D Scroll Animation v7
+   Instant LOD0 preview + async 50KB CAD meshes
    ============================================ */
 
 let lidMesh, baseMesh;
@@ -35,20 +31,15 @@ function hideLoader() {
     const loaderEl = document.getElementById('loader');
     if (loaderEl) {
         loaderEl.style.opacity = '0';
-        setTimeout(() => loaderEl.remove(), 400);
+        setTimeout(() => loaderEl.remove(), 300);
     }
 }
-
-// Safety timeout & error handler so loader never stays stuck
-setTimeout(hideLoader, 2500);
-window.addEventListener('error', hideLoader);
-window.addEventListener('unhandledrejection', hideLoader);
 
 // ---- Scene ----
 const container = document.getElementById('three-container');
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 5000);
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -133,9 +124,49 @@ controls.enableZoom = false;
 controls.enablePan = false;
 controls.enableRotate = false;
 
-// ---- Load pre-merged compressed 3D models ----
-let loadedCount = 0;
+// ---- Instant Procedural LOD0 Geometry (0ms fallback before CAD upgrade) ----
+function createProceduralLidGeo() {
+    // 115mm diameter (R=57.5), height 41.5mm (y from -20.75 to +20.75)
+    const pts = [
+        new THREE.Vector2(54.5, -20.75),
+        new THREE.Vector2(57.5, -20.75),
+        new THREE.Vector2(57.5, -13.0),
+        new THREE.Vector2(55.5, -12.0),
+        new THREE.Vector2(54.8, 16.5),
+        new THREE.Vector2(52.0, 19.5),
+        new THREE.Vector2(48.0, 20.75),
+        new THREE.Vector2(0.0, 20.75),
+        new THREE.Vector2(0.0, 18.0),
+        new THREE.Vector2(47.0, 18.0),
+        new THREE.Vector2(51.8, 16.0),
+        new THREE.Vector2(52.5, -12.0),
+        new THREE.Vector2(54.5, -13.0),
+        new THREE.Vector2(54.5, -20.75),
+    ];
+    const geo = new THREE.LatheGeometry(pts, 64);
+    geo.computeVertexNormals();
+    return geo;
+}
 
+function createProceduralBaseGeo() {
+    // 115mm diameter (R=57.5), height 30.5mm (y from -15.25 to +15.25)
+    const pts = [
+        new THREE.Vector2(10.0, -15.25),
+        new THREE.Vector2(57.5, -15.25),
+        new THREE.Vector2(57.5, -6.0),
+        new THREE.Vector2(50.5, -5.0),
+        new THREE.Vector2(50.5, 15.25),
+        new THREE.Vector2(47.5, 15.25),
+        new THREE.Vector2(47.5, -11.5),
+        new THREE.Vector2(10.0, -11.5),
+        new THREE.Vector2(10.0, -15.25),
+    ];
+    const geo = new THREE.LatheGeometry(pts, 64);
+    geo.computeVertexNormals();
+    return geo;
+}
+
+// ---- Fast Indexed-to-Creased-Normals Decoder for CAD Meshes ----
 async function decodePackedGeo(b64) {
     const binStr = atob(b64);
     const gzBytes = new Uint8Array(binStr.length);
@@ -148,16 +179,18 @@ async function decodePackedGeo(b64) {
     const view = new DataView(buf);
     const vCount = view.getUint32(0, true);
     const iCount = view.getUint32(4, true);
-    const dPos = new Int16Array(buf, 8, vCount * 3);
-    const dIdx = new Int16Array(buf, 8 + vCount * 6, iCount);
+    const scale = view.getFloat32(8, true);
+    const dPos = new Int16Array(buf, 12, vCount * 3);
+    const dIdx = new Int16Array(buf, 12 + vCount * 6, iCount);
 
     const positions = new Float32Array(vCount * 3);
+    const invScale = 1 / scale;
     for (let ch = 0; ch < 3; ch++) {
         let acc = 0;
         const off = ch * vCount;
         for (let v = 0; v < vCount; v++) {
             acc = ((acc + dPos[off + v]) << 16) >> 16;
-            positions[v * 3 + ch] = acc / 500;
+            positions[v * 3 + ch] = acc * invScale;
         }
     }
     const indices = new Uint16Array(iCount);
@@ -167,22 +200,79 @@ async function decodePackedGeo(b64) {
         indices[i] = accI;
     }
 
+    // Compute creased normals (~28 deg threshold) so sharp edges stay crisp and cylinders stay smooth
+    const triCount = (iCount / 3) | 0;
+    const fNorms = new Float32Array(triCount * 3);
+    const head = new Int32Array(vCount).fill(-1);
+    const next = new Int32Array(iCount);
+
+    for (let t = 0; t < triCount; t++) {
+        const i3 = t * 3;
+        const i0 = indices[i3], i1 = indices[i3 + 1], i2 = indices[i3 + 2];
+        const p0x = positions[i0 * 3], p0y = positions[i0 * 3 + 1], p0z = positions[i0 * 3 + 2];
+        const ux = positions[i1 * 3] - p0x, uy = positions[i1 * 3 + 1] - p0y, uz = positions[i1 * 3 + 2] - p0z;
+        const vx = positions[i2 * 3] - p0x, vy = positions[i2 * 3 + 1] - p0y, vz = positions[i2 * 3 + 2] - p0z;
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const len = Math.hypot(nx, ny, nz) || 1;
+        fNorms[i3] = nx / len;
+        fNorms[i3 + 1] = ny / len;
+        fNorms[i3 + 2] = nz / len;
+    }
+
+    for (let c = 0; c < iCount; c++) {
+        const vi = indices[c];
+        next[c] = head[vi];
+        head[vi] = c;
+    }
+
+    const outPos = new Float32Array(iCount * 3);
+    const outNorm = new Float32Array(iCount * 3);
+    const cosThresh = 0.88;
+    for (let c = 0; c < iCount; c++) {
+        const vi = indices[c];
+        const c3 = c * 3, v3 = vi * 3;
+        outPos[c3] = positions[v3];
+        outPos[c3 + 1] = positions[v3 + 1];
+        outPos[c3 + 2] = positions[v3 + 2];
+        const t3 = ((c / 3) | 0) * 3;
+        const fnx = fNorms[t3], fny = fNorms[t3 + 1], fnz = fNorms[t3 + 2];
+        let sx = 0, sy = 0, sz = 0;
+        for (let cur = head[vi]; cur !== -1; cur = next[cur]) {
+            const ot3 = ((cur / 3) | 0) * 3;
+            const onx = fNorms[ot3], ony = fNorms[ot3 + 1], onz = fNorms[ot3 + 2];
+            if (fnx * onx + fny * ony + fnz * onz >= cosThresh) {
+                sx += onx;
+                sy += ony;
+                sz += onz;
+            }
+        }
+        const len = Math.hypot(sx, sy, sz) || 1;
+        outNorm[c3] = sx / len;
+        outNorm[c3 + 1] = sy / len;
+        outNorm[c3 + 2] = sz / len;
+    }
+
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setIndex(new THREE.BufferAttribute(indices, 1));
-    geo.computeVertexNormals();
+    geo.setAttribute('position', new THREE.BufferAttribute(outPos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(outNorm, 3));
     geo.computeBoundingBox();
     return geo;
 }
 
-function onBothLoaded() {
-    loadedCount++;
-    if (loadedCount < 2) return;
+function initSceneWithProcedural() {
+    lidMesh = new THREE.Mesh(createProceduralLidGeo(), lidMat);
+    lidMesh.castShadow = true;
+    lidMesh.receiveShadow = true;
+    modelGroup.add(lidMesh);
 
-    const lidBox = new THREE.Box3().setFromObject(lidMesh);
-    const baseBox = new THREE.Box3().setFromObject(baseMesh);
-    const lidH = lidBox.max.y - lidBox.min.y;
-    const baseH = baseBox.max.y - baseBox.min.y;
+    baseMesh = new THREE.Mesh(createProceduralBaseGeo(), baseMat);
+    baseMesh.castShadow = true;
+    baseMesh.receiveShadow = true;
+    modelGroup.add(baseMesh);
+
+    const lidH = 41.5;
+    const baseH = 30.5;
+    const span = 115.0;
 
     baseMesh.position.y = 0;
 
@@ -204,11 +294,6 @@ function onBothLoaded() {
     baseMesh.rotation.y = BASE_ROT;
 
     // Camera
-    const span = Math.max(
-        lidBox.max.x - lidBox.min.x, lidBox.max.z - lidBox.min.z,
-        baseBox.max.x - baseBox.min.x, baseBox.max.z - baseBox.min.z
-    );
-
     camTarget = new THREE.Vector3(0, lidAssembledY * 0.4, 0);
     camStartPos = new THREE.Vector3(span * 0.3, span * 1.8, span * 1.2);
     camSidePos = new THREE.Vector3(0, span * 0.6, span * 2.2);
@@ -223,31 +308,33 @@ function onBothLoaded() {
     setupColorSwitcher();
 }
 
-(async function initModels() {
-    try {
-        const [lidGeo, baseGeo] = await Promise.all([
-            decodePackedGeo(MODELS_GZ_B64.lid),
-            decodePackedGeo(MODELS_GZ_B64.base),
-        ]);
-        lidMesh = new THREE.Mesh(lidGeo, lidMat);
-        lidMesh.castShadow = true;
-        lidMesh.receiveShadow = true;
-        modelGroup.add(lidMesh);
-        onBothLoaded();
+// 1. Render immediately with procedural geometry (0ms wait)
+initSceneWithProcedural();
 
-        baseMesh = new THREE.Mesh(baseGeo, baseMat);
-        baseMesh.castShadow = true;
-        baseMesh.receiveShadow = true;
-        modelGroup.add(baseMesh);
-        onBothLoaded();
-    } catch (err) {
-        console.error('Model load error:', err);
-        hideLoader();
-    }
-})();
+// 2. Upgrade in-place to high-detail CAD geometry as soon as chunks arrive
+import('./model-lid.js?v=3')
+    .then(m => decodePackedGeo(m.MODEL_B64))
+    .then(geo => {
+        if (lidMesh) {
+            lidMesh.geometry.dispose();
+            lidMesh.geometry = geo;
+        }
+    })
+    .catch(err => console.warn('Lid CAD upgrade warning:', err));
+
+import('./model-base.js?v=3')
+    .then(m => decodePackedGeo(m.MODEL_B64))
+    .then(geo => {
+        if (baseMesh) {
+            baseMesh.geometry.dispose();
+            baseMesh.geometry = geo;
+        }
+    })
+    .catch(err => console.warn('Base CAD upgrade warning:', err));
 
 // ---- Scroll Animation ----
 function setupScrollAnimation() {
+    if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
     gsap.registerPlugin(ScrollTrigger);
 
     const modelSection = document.getElementById('model-section');
@@ -379,8 +466,13 @@ function setupColorSwitcher() {
 
             // Update materials
             const preset = COLORS[color];
-            gsap.to(lidMat.color, { r: new THREE.Color(preset.lid).r, g: new THREE.Color(preset.lid).g, b: new THREE.Color(preset.lid).b, duration: 0.6 });
-            gsap.to(baseMat.color, { r: new THREE.Color(preset.base).r, g: new THREE.Color(preset.base).g, b: new THREE.Color(preset.base).b, duration: 0.6 });
+            if (typeof gsap !== 'undefined') {
+                gsap.to(lidMat.color, { r: new THREE.Color(preset.lid).r, g: new THREE.Color(preset.lid).g, b: new THREE.Color(preset.lid).b, duration: 0.6 });
+                gsap.to(baseMat.color, { r: new THREE.Color(preset.base).r, g: new THREE.Color(preset.base).g, b: new THREE.Color(preset.base).b, duration: 0.6 });
+            } else {
+                lidMat.color.setHex(preset.lid);
+                baseMat.color.setHex(preset.base);
+            }
 
             // Update buttons
             document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
@@ -389,20 +481,11 @@ function setupColorSwitcher() {
     });
 }
 
-// ---- Post-Processing ----
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.12, 0.5, 0.9
-);
-composer.addPass(bloom);
-
 // ---- Render ----
 function animate() {
     requestAnimationFrame(animate);
     controls.update();
-    composer.render();
+    renderer.render(scene, camera);
 }
 animate();
 
@@ -411,5 +494,4 @@ window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    composer.setSize(window.innerWidth, window.innerHeight);
 });
