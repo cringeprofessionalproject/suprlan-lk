@@ -172,6 +172,7 @@
             box-shadow: 0 0 10px rgba(230, 57, 70, 0.5);
         }
     </style>
+    <link rel="stylesheet" href="nav-compat.css">
 </head>
 <body>
     <!-- Top Navigation -->
@@ -187,8 +188,16 @@
                 купить</a>
             <a href="partners.html"
                 style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Для партнёров</a>
-            <a href="compatibility.html"
-                style="color:#fff;text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;background:rgba(255,255,255,0.06);">Совместимость</a>
+            <div class="nav-compat-wrap">
+                <button type="button" class="nav-compat-trigger is-current" aria-expanded="false" aria-controls="compat-submenu" popovertarget="compat-submenu">
+                    Совместимость
+                    <svg class="nav-caret" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+                </button>
+                <div id="compat-submenu" class="nav-compat-dropdown" popover="auto">
+                    <a href="compatibility.html" class="nav-drop-link" aria-current="page">Таблица камер</a>
+                    <a href="fit-studio.html" class="nav-drop-link">3D-проверка совместимости</a>
+                </div>
+            </div>
             <a href="instruction.html"
                 style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Инструкция</a>
             <a href="examples.html"
@@ -202,7 +211,11 @@
         <div class="header-section">
             <div class="badge">База знаний</div>
             <h1>Таблица <span class="accent">совместимости</span></h1>
-            <p class="hero-subtitle">Распределение моделей и совместимость с монтажными коробками.</p>
+            <p class="hero-subtitle" style="margin-bottom: 12px;">Распределение моделей и совместимость с монтажными коробками.</p>
+            <div class="compat-mode-bar" role="navigation" aria-label="Инструменты проверки совместимости">
+                <a href="compatibility.html" class="compat-mode-pill" aria-current="page">Таблица камер</a>
+                <a href="fit-studio.html" class="compat-mode-pill">3D-проверка совместимости</a>
+            </div>
         </div>
 
         <div class="stats-grid">
@@ -244,7 +257,10 @@
                 </tbody>
             </table>
             <div id="noResults" class="no-results" style="display: none;">
-                По вашему запросу ничего не найдено.
+                <p style="margin-bottom: 16px;">По вашему запросу в таблице ничего не найдено.</p>
+                <a href="fit-studio.html" class="compat-mode-pill" aria-current="page" style="display: inline-flex;">
+                    Открыть 3D-проверку совместимости →
+                </a>
             </div>
         </div>
     </div>
@@ -468,5 +484,6 @@
         // Initial call
         filterTable();
     </script>
+    <script src="nav-compat.js" defer></script>
 </body>
 </html>

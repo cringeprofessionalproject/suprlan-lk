@@ -494,6 +494,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="nav-compat.css">
 </head>
 
 <body>
@@ -510,8 +511,16 @@
                 style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Где купить</a>
             <a href="partners.html"
                 style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Для партнёров</a>
-            <a href="compatibility.html"
-                style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;">Совместимость</a>
+            <div class="nav-compat-wrap">
+                <button type="button" class="nav-compat-trigger" aria-expanded="false" aria-controls="compat-submenu" popovertarget="compat-submenu">
+                    Совместимость
+                    <svg class="nav-caret" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+                </button>
+                <div id="compat-submenu" class="nav-compat-dropdown" popover="auto">
+                    <a href="compatibility.html" class="nav-drop-link">Таблица камер</a>
+                    <a href="fit-studio.html" class="nav-drop-link">3D-проверка совместимости</a>
+                </div>
+            </div>
             <a href="modification.html"
                 style="color:#fff;text-decoration:none;font-size:0.85rem;padding:0.4rem 0.75rem;border-radius:6px;background:rgba(230,57,70,0.15);border:1px solid rgba(230,57,70,0.3);">🔥
                 LK v2</a>
@@ -1145,6 +1154,7 @@
         });
     </script>
 
+    <script src="nav-compat.js" defer></script>
 </body>
 
 </html>

@@ -1,0 +1,202 @@
+/* =========================================================
+   Suprlan LK — Minimal "Совместимость" Dropdown & Switcher
+   ========================================================= */
+
+.nav-compat-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.nav-compat-trigger {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.5);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.85rem;
+    font-weight: 400;
+    line-height: 1.2;
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+    transition: color 0.18s ease, background 0.18s ease;
+}
+
+.nav-compat-trigger:hover,
+.nav-compat-trigger[aria-expanded="true"],
+.nav-compat-trigger.is-current {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.nav-compat-trigger:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.35);
+    outline-offset: 2px;
+}
+
+.nav-caret {
+    opacity: 0.65;
+    flex-shrink: 0;
+    transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.nav-compat-trigger:hover .nav-caret,
+.nav-compat-trigger[aria-expanded="true"] .nav-caret {
+    opacity: 1;
+}
+
+.nav-compat-trigger[aria-expanded="true"] .nav-caret {
+    transform: rotate(180deg);
+}
+
+/* Minimal Popover Dropdown */
+@supports not selector(:popover-open) {
+    .nav-compat-dropdown[popover]:not(.\:popover-open) {
+        display: none;
+    }
+}
+
+.nav-compat-dropdown {
+    position: absolute;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline;
+    inset: auto;
+    height: auto;
+    inline-size: max-content;
+    min-inline-size: 220px;
+    max-inline-size: calc(100dvw - 24px);
+    margin: 0;
+    margin-block-start: 6px;
+    padding: 5px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(14, 14, 21, 0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    overflow: visible;
+    z-index: 10005;
+}
+
+@supports not (position-area: block-end) {
+    .nav-compat-dropdown {
+        position: fixed;
+        margin: 0;
+    }
+}
+
+.nav-compat-dropdown::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    block-size: 8px;
+}
+
+.nav-compat-dropdown:not(:is(:popover-open, .\:popover-open)) {
+    display: none;
+}
+
+.nav-compat-dropdown:is(:popover-open, .\:popover-open) {
+    display: grid;
+    gap: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .nav-compat-dropdown {
+        opacity: 0;
+        transition: opacity 0.12s ease, translate 0.12s ease, display 0.12s ease, overlay 0.12s ease;
+        transition-behavior: allow-discrete;
+    }
+    @supports selector(:popover-open) {
+        .nav-compat-dropdown {
+            translate: 0 -3px;
+        }
+    }
+    .nav-compat-dropdown:is(:popover-open, .\:popover-open) {
+        opacity: 1;
+        @starting-style {
+            opacity: 0;
+        }
+    }
+    @supports selector(:popover-open) {
+        .nav-compat-dropdown:is(:popover-open, .\:popover-open) {
+            translate: 0 0;
+            @starting-style {
+                translate: 0 -3px;
+            }
+        }
+    }
+}
+
+.nav-compat-dropdown a.nav-drop-link {
+    display: block !important;
+    padding: 8px 12px !important;
+    border-radius: 6px !important;
+    text-decoration: none !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.85rem !important;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.62) !important;
+    background: transparent;
+    white-space: nowrap;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+
+.nav-compat-dropdown a.nav-drop-link:hover {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.nav-compat-dropdown a.nav-drop-link[aria-current="page"] {
+    color: #fff !important;
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.nav-compat-dropdown a.nav-drop-link:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.35);
+    outline-offset: -2px;
+}
+
+/* Minimal Segmented Mode Switcher on compatibility.html */
+.compat-mode-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(26, 26, 40, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-top: 20px;
+}
+
+.compat-mode-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    text-decoration: none;
+    color: rgba(255, 255, 255, 0.55);
+    transition: color 0.16s ease, background 0.16s ease;
+}
+
+.compat-mode-pill:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.compat-mode-pill[aria-current="page"] {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}

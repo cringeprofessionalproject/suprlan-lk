@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D-проверка совместимости — Suprlan LK</title>
+    <meta name="description"
+        content="Интерактивная 3D-проверка совместимости и габаритов монтажной коробки Suprlan LK. Проверьте онлайн, поместится ли ваш блок питания, плата, разъём, камера или свой STL-файл.">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <meta property="og:title" content="3D-проверка совместимости — Suprlan LK">
+    <meta property="og:description"
+        content="Проверьте онлайн в 3D, поместится ли ваше оборудование внутрь или сверху монтажной коробки Suprlan LK. Поддержка своих размеров и .STL локально в браузере.">
+    <meta property="og:image" content="https://mountingbox.ru/landing/hero-bg.png">
+    <meta property="og:url" content="https://mountingbox.ru/landing/fit-studio.html">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="nav-compat.css">
+    <link rel="stylesheet" href="fit-studio.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./vendor/three/build/three.module.js",
+            "three/addons/": "./vendor/three/addons/"
+        }
+    }
+    </script>
+</head>
+
+<body class="studio-body">
+
+    <!-- Unified Top Navigation (Suprlan LK Website) -->
+    <nav class="lk-site-nav" aria-label="Основная навигация">
+        <div class="lk-site-nav-main">
+            <a href="index.html" class="lk-brand">Suprlan <span class="accent">LK</span></a>
+            <div class="lk-site-links">
+                <a href="index.html">Главная</a>
+                <a href="buy.html">Где купить</a>
+                <a href="partners.html">Для партнёров</a>
+                <div class="nav-compat-wrap">
+                <button type="button" class="nav-compat-trigger is-current" aria-expanded="false" aria-controls="compat-submenu" popovertarget="compat-submenu">
+                    Совместимость
+                    <svg class="nav-caret" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+                </button>
+                <div id="compat-submenu" class="nav-compat-dropdown" popover="auto">
+                    <a href="compatibility.html" class="nav-drop-link">Таблица камер</a>
+                    <a href="fit-studio.html" class="nav-drop-link" aria-current="page">3D-проверка совместимости</a>
+                </div>
+            </div>
+                <a href="instruction.html">Инструкция</a>
+                <a href="examples.html">Примеры</a>
+                <a href="game.html">Игра</a>
+            </div>
+        </div>
+
+        <div class="lk-nav-actions">
+            <span class="lk-ip-pill" title="Упрощённая габаритная схема без узлов запирания">Макет GK-E1960</span>
+            <button type="button" class="btn-ghost-sm" id="btn-open-downloads">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Скачать STEP / STL
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Studio Layout -->
+    <main class="studio-layout">
+
+        <!-- Left / Center: 3D CAD Viewport -->
+        <section class="viewport-pane" aria-label="Интерактивный 3D-просмотрщик">
+            <div id="canvas-wrap" class="canvas-wrap">
+                <div id="dim-overlay" class="dim-overlay" aria-hidden="true"></div>
+            </div>
+
+            <!-- Live Fit Verdict Floating Banner -->
+            <div id="verdict-banner" class="verdict-banner status-ok" role="status" aria-live="polite">
+                <div class="verdict-indicator" id="verdict-icon">✓</div>
+                <div class="verdict-copy">
+                    <div class="verdict-headline" id="verdict-title">Свободно помещается внутри коробки Suprlan LK</div>
+                    <div class="verdict-sub" id="verdict-detail">Описанный диаметр Ø61.7 мм (запас 37.3 мм по диаметру) · До крышки +15.7 мм</div>
+                </div>
+            </div>
+
+            <!-- CAD Viewer Camera Presets -->
+            <div class="cad-view-bar" aria-label="Виды камеры">
+                <button type="button" class="cad-cam-btn" data-cam="iso">Изометрия</button>
+                <button type="button" class="cad-cam-btn" data-cam="front">Спереди</button>
+                <button type="button" class="cad-cam-btn" data-cam="top">Сверху</button>
+            </div>
+
+            <!-- Subtle CAD Legend Above Bottom Dock -->
+            <div class="viewport-hint">
+                ЛКМ — вращение · Колесо — масштаб · ПКМ — панорама
+            </div>
+
+            <!-- Bottom Dock: Display Modes -->
+            <div class="cad-dock" role="toolbar" aria-label="Режимы отображения 3D-модели">
+                <div class="dock-seg" role="group" aria-label="Стиль корпуса">
+                    <button type="button" class="dock-btn active" data-display="xray">Рентген</button>
+                    <button type="button" class="dock-btn" data-display="section">Разрез 180°</button>
+                    <button type="button" class="dock-btn" data-display="solid">Корпус</button>
+                </div>
+
+                <span class="dock-sep"></span>
+
+                <button type="button" class="dock-toggle active" id="toggle-dims" aria-pressed="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M2 12h20M6 8l-4 4 4 4M18 8l4 4-4 4" />
+                    </svg>
+                    Размеры
+                </button>
+
+                <button type="button" class="dock-toggle" id="toggle-lid-open" aria-pressed="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 3v12M8 7l4-4 4 4M4 19h16" />
+                    </svg>
+                    Приподнять крышку
+                </button>
+
+                <button type="button" class="dock-toggle" id="toggle-gizmo" aria-pressed="false"
+                    title="Перетаскивать проверяемый объект стрелками прямо в 3D">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" />
+                    </svg>
+                    Двигать в 3D
+                </button>
+
+                <span class="dock-sep"></span>
+
+                <div class="color-swatches" role="group" aria-label="Цвет исполнения Suprlan LK">
+                    <button type="button" class="swatch-btn swatch-white active" data-boxcolor="white"
+                        title="Белый корпус (арт. 05-0900)" aria-label="Белый корпус"></button>
+                    <button type="button" class="swatch-btn swatch-black" data-boxcolor="black"
+                        title="Чёрный корпус (арт. 05-0900-B)" aria-label="Чёрный корпус"></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Interactive Fit Inspector -->
+        <aside class="inspector-pane" aria-label="Параметры вашего устройства">
+
+            <!-- Compact Mode Switcher inside Compatibility section -->
+            <div class="sidebar-mode-switch" aria-label="Режим проверки совместимости">
+                <a href="compatibility.html" class="sm-switch-link">Таблица камер</a>
+                <a href="fit-studio.html" class="sm-switch-link active" aria-current="page">3D-проверка совместимости</a>
+            </div>
+
+            <!-- 1. Placement Zone -->
+            <div class="panel-block">
+                <div class="block-header">
+                    <span class="step-num">1</span>
+                    <h2>Куда размещаем объект?</h2>
+                </div>
+                <div class="zone-tabs" role="tablist" aria-label="Зона размещения">
+                    <button type="button" role="tab" aria-selected="true" class="zone-tab active" data-zone="inside">
+                        <span class="zone-tab-title">Внутрь коробки</span>
+                        <span class="zone-tab-sub">Полость Ø99 × 37.7 мм</span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="zone-tab" data-zone="top">
+                        <span class="zone-tab-title">Сверху на крышку</span>
+                        <span class="zone-tab-sub">Посадка до Ø120 мм</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Quick Real-World Presets -->
+            <div class="panel-block">
+                <div class="block-header">
+                    <span class="step-num">2</span>
+                    <h2>Типовые примеры или своя форма</h2>
+                </div>
+
+                <div class="preset-chips" aria-label="Быстрые примеры устройств">
+                    <button type="button" class="chip active" data-preset="poe">PoE-сплиттер 55×28×22</button>
+                    <button type="button" class="chip" data-preset="psu">БП 12В 68×42×28</button>
+                    <button type="button" class="chip" data-preset="pcb">Круглая плата Ø85×20</button>
+                    <button type="button" class="chip chip-warn" data-preset="oversize">Крупный блок 85×70×35</button>
+                    <button type="button" class="chip" data-preset="cambase">База камеры Ø110×12</button>
+                </div>
+
+                <!-- Shape Type Selector -->
+                <div class="shape-tabs" role="tablist" aria-label="Форма проверяемого объекта">
+                    <button type="button" role="tab" aria-selected="true" class="shape-tab active" data-shape="box">
+                        Прямоугольник
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="shape-tab" data-shape="cylinder">
+                        Цилиндр / Диск
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="shape-tab" data-shape="stl">
+                        Свой STL-файл
+                    </button>
+                </div>
+
+                <!-- STL Dropzone -->
+                <div id="stl-upload-panel" class="stl-panel hidden">
+                    <label for="stl-file-input" class="stl-dropzone" id="stl-dropzone">
+                        <input type="file" id="stl-file-input" accept=".stl" class="sr-only">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        <span class="drop-title" id="stl-filename">Перетащите .STL сюда или выберите файл</span>
+                        <span class="drop-privacy">Обрабатывается локально в браузере — файл не отправляется на сервер</span>
+                    </label>
+                    <div class="stl-tools-row">
+                        <div class="stl-unit-group">
+                            <span class="mini-label">Единицы STL:</span>
+                            <button type="button" class="mini-btn active" data-stlscale="1">мм</button>
+                            <button type="button" class="mini-btn" data-stlscale="10">см</button>
+                            <button type="button" class="mini-btn" data-stlscale="1000">м</button>
+                        </div>
+                        <div class="stl-rot-group">
+                            <button type="button" class="mini-btn" id="btn-stl-rotx" title="Повернуть модель на 90° вокруг оси X">↻ X 90°</button>
+                            <button type="button" class="mini-btn" id="btn-stl-rotz" title="Повернуть модель на 90° вокруг оси Z">↻ Z 90°</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Dimensions & Position Controls -->
+            <div class="panel-block" id="dimensions-block">
+                <div class="block-header">
+                    <span class="step-num">3</span>
+                    <h2>Габариты вашего изделия (мм)</h2>
+                </div>
+
+                <div id="ctrl-box-dims">
+                    <div class="slider-field">
+                        <div class="slider-top">
+                            <label for="inp-len">Длина (X)</label>
+                            <div class="num-wrap">
+                                <input type="number" id="num-len" min="5" max="150" step="0.5" value="55" aria-label="Длина в миллиметрах">
+                                <span>мм</span>
+                            </div>
+                        </div>
+                        <input type="range" id="inp-len" min="5" max="140" step="0.5" value="55">
+                    </div>
+
+                    <div class="slider-field">
+                        <div class="slider-top">
+                            <label for="inp-wid">Ширина (Y)</label>
+                            <div class="num-wrap">
+                                <input type="number" id="num-wid" min="5" max="150" step="0.5" value="28" aria-label="Ширина в миллиметрах">
+                                <span>мм</span>
+                            </div>
+                        </div>
+                        <input type="range" id="inp-wid" min="5" max="140" step="0.5" value="28">
+                    </div>
+                </div>
+
+                <div id="ctrl-cyl-dims" class="hidden">
+                    <div class="slider-field">
+                        <div class="slider-top">
+                            <label for="inp-dia">Диаметр (Ø)</label>
+                            <div class="num-wrap">
+                                <input type="number" id="num-dia" min="5" max="150" step="0.5" value="85" aria-label="Диаметр в миллиметрах">
+                                <span>мм</span>
+                            </div>
+                        </div>
+                        <input type="range" id="inp-dia" min="5" max="140" step="0.5" value="85">
+                    </div>
+                </div>
+
+                <div id="ctrl-height-dim">
+                    <div class="slider-field">
+                        <div class="slider-top">
+                            <label for="inp-hgt">Высота (H)</label>
+                            <div class="num-wrap">
+                                <input type="number" id="num-hgt" min="2" max="80" step="0.5" value="22" aria-label="Высота в миллиметрах">
+                                <span>мм</span>
+                            </div>
+                        </div>
+                        <input type="range" id="inp-hgt" min="2" max="65" step="0.5" value="22">
+                    </div>
+                </div>
+
+                <div id="stl-measured-box" class="stl-measured hidden">
+                    <div class="stl-dim-pill"><span>X:</span> <strong id="stl-dx">—</strong></div>
+                    <div class="stl-dim-pill"><span>Y:</span> <strong id="stl-dy">—</strong></div>
+                    <div class="stl-dim-pill"><span>H:</span> <strong id="stl-dh">—</strong></div>
+                </div>
+
+                <details class="pos-details">
+                    <summary>
+                        <span>Смещение и поворот внутри коробки</span>
+                        <button type="button" class="btn-reset-pos" id="btn-center-obj">По центру</button>
+                    </summary>
+                    <div class="pos-grid">
+                        <div class="slider-field compact">
+                            <div class="slider-top">
+                                <label for="inp-offx">Сдвиг X</label>
+                                <span class="val-readout" id="lbl-offx">0.0 мм</span>
+                            </div>
+                            <input type="range" id="inp-offx" min="-45" max="45" step="0.5" value="0">
+                        </div>
+                        <div class="slider-field compact">
+                            <div class="slider-top">
+                                <label for="inp-offz">Сдвиг Y</label>
+                                <span class="val-readout" id="lbl-offz">0.0 мм</span>
+                            </div>
+                            <input type="range" id="inp-offz" min="-45" max="45" step="0.5" value="0">
+                        </div>
+                        <div class="slider-field compact">
+                            <div class="slider-top">
+                                <label for="inp-offy">Подъём от опоры</label>
+                                <span class="val-readout" id="lbl-offy">0.0 мм</span>
+                            </div>
+                            <input type="range" id="inp-offy" min="-10" max="35" step="0.5" value="0">
+                        </div>
+                        <div class="slider-field compact">
+                            <div class="slider-top">
+                                <label for="inp-rot">Поворот</label>
+                                <span class="val-readout" id="lbl-rot">0°</span>
+                            </div>
+                            <input type="range" id="inp-rot" min="0" max="180" step="1" value="0">
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <!-- 4. Live Clearance Telemetry -->
+            <div class="panel-block telemetry-card">
+                <div class="telemetry-grid">
+                    <div class="tele-item">
+                        <span class="tele-label">Описанный диаметр</span>
+                        <span class="tele-val" id="tele-eff-dia">Ø61.7 мм</span>
+                    </div>
+                    <div class="tele-item">
+                        <span class="tele-label" id="tele-radial-lbl">Зазор до стенки</span>
+                        <span class="tele-val ok" id="tele-radial-val">+18.6 мм</span>
+                    </div>
+                    <div class="tele-item">
+                        <span class="tele-label" id="tele-vert-lbl">Запас по высоте</span>
+                        <span class="tele-val ok" id="tele-vert-val">+15.7 мм</span>
+                    </div>
+                </div>
+                <p class="ip-footnote">
+                    Упрощённая габаритная модель (без байонетного замка и внутренних бобышек). При зазоре менее 2&nbsp;мм рекомендуем очную проверку образца.
+                </p>
+            </div>
+
+            <!-- 5. Sticky Selling Conversion CTA -->
+            <div class="cta-sell-card">
+                <div class="cta-sell-head">
+                    <div>
+                        <div class="cta-sku">Арт. 05-0900 (белая) · 05-0900-B (чёрная)</div>
+                        <div class="cta-title">IP-54 · IK-10 · Монтаж одной рукой</div>
+                    </div>
+                    <span class="cta-stock">В наличии</span>
+                </div>
+                <div class="cta-btn-row">
+                    <a href="buy.html" class="btn-cta-primary" style="text-decoration:none;text-align:center;">
+                        Где купить
+                    </a>
+                    <button type="button" class="btn-cta-secondary" id="btn-cta-step" title="Скачать безопасную габаритную 3D-модель без NDA">
+                        .STEP макет
+                    </button>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- Modal: Download CAD Envelope Files -->
+    <dialog id="dlg-downloads" class="lk-dialog">
+        <div class="dlg-inner">
+            <div class="dlg-head">
+                <h3>Габаритные 3D-модели Suprlan LK (GK-E1960)</h3>
+                <button type="button" class="dlg-close" data-close="dlg-downloads" aria-label="Закрыть">✕</button>
+            </div>
+            <p class="dlg-desc">
+                Официальные упрощённые модели для конструкторской проработки компоновки и BIM/CAD-проектирования. Внешние и посадочные габариты сохранены, внутренние элементы замка скрыты (NDA не требуется).
+            </p>
+            <div class="dl-list">
+                <a href="models-envelope/GK-E1960_Simplified_Assembled.step" download class="dl-row">
+                    <div>
+                        <strong>Сборка в закрытом виде (.STEP)</strong>
+                        <span>Для SolidWorks, КОМПАС-3D, CATIA, NX, Inventor · 40 KB</span>
+                    </div>
+                    <span class="dl-badge">STEP</span>
+                </a>
+                <a href="models-envelope/GK-E1960_Simplified_Assembled.stl" download class="dl-row">
+                    <div>
+                        <strong>Сборка в закрытом виде (.STL)</strong>
+                        <span>Универсальная полигональная сетка · 129 KB</span>
+                    </div>
+                    <span class="dl-badge">STL</span>
+                </a>
+                <a href="models-envelope/GK-E1960_Simplified_Base.step" download class="dl-row">
+                    <div>
+                        <strong>Основание отдельно (.STEP)</strong>
+                        <span>Ø115 × 30.5 мм, полость Ø99 мм · 22 KB</span>
+                    </div>
+                    <span class="dl-badge">STEP</span>
+                </a>
+                <a href="models-envelope/GK-E1960_Simplified_Lid.step" download class="dl-row">
+                    <div>
+                        <strong>Крышка отдельно (.STEP)</strong>
+                        <span>Ø115 → Ø109 × 41.5 мм, окно Ø27 мм · 19 KB</span>
+                    </div>
+                    <span class="dl-badge">STEP</span>
+                </a>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="nav-compat.js" defer></script>
+    <script type="module" src="fit-studio.js"></script>
+</body>
+
+</html>
